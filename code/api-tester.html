@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinity API Console</title>
+    <!-- Modern Premium Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0b0f19 0%, #111827 100%);
+            --panel-bg: rgba(31, 41, 55, 0.65);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-border-focus: rgba(99, 102, 241, 0.4);
+            
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            
+            --color-primary: #6366f1; /* Indigo */
+            --color-primary-glow: rgba(99, 102, 241, 0.15);
+            --color-success: #10b981; /* Emerald */
+            --color-warning: #f59e0b; /* Amber */
+            --color-danger: #ef4444; /* Rose */
+            --color-info: #06b6d4; /* Cyan */
+            
+            /* Method Colors */
+            --color-get: #10b981;
+            --color-post: #6366f1;
+            --color-put: #f59e0b;
+            --color-delete: #ef4444;
+            --color-patch: #a855f7;
+            --color-options: #14b8a6;
+            --color-head: #6b7280;
+            
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            letter-spacing: -0.01em;
+        }
+
+        /* Glassmorphism Header */
+        header {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--panel-border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 2rem;
+            height: 2rem;
+            background: linear-gradient(135deg, var(--color-primary) 0%, #a855f7 100%);
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .logo-icon svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            fill: white;
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #ffffff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge-local {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* Main Workspace Layout */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 4px 1fr;
+            max-width: 100%;
+            width: 100%;
+            margin: 0 auto;
+            height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        .resizer {
+            width: 4px;
+            background: var(--panel-border);
+            cursor: col-resize;
+            transition: var(--transition-smooth);
+            z-index: 10;
+            position: relative;
+        }
+
+        .resizer::after {
+            content: '';
+            position: absolute;
+            left: -2px;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            background: transparent;
+        }
+
+        .resizer:hover, .resizer.dragging {
+            background: var(--color-primary);
+            box-shadow: 0 0 10px var(--color-primary);
+        }
+
+        /* Sidebar - Request History & Presets */
+        .sidebar {
+            border-right: 1px solid var(--panel-border);
+            background: rgba(17, 24, 39, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            transition: var(--transition-smooth);
+        }
+
+        .clear-btn:hover {
+            color: var(--color-danger);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            list-style: none;
+        }
+
+        .history-item {
+            background: rgba(31, 41, 55, 0.4);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .history-item:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            background: rgba(31, 41, 55, 0.7);
+            transform: translateX(4px);
+        }
+
+        .history-item.active {
+            border-color: var(--color-primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .btn-delete-history-item {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.7rem;
+            opacity: 0;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.2rem;
+            height: 1.2rem;
+            border-radius: 50%;
+        }
+
+        .history-item:hover .btn-delete-history-item {
+            opacity: 1;
+        }
+
+        .btn-delete-history-item:hover {
+            color: var(--color-danger);
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .history-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .history-item-method {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.1rem 0.4rem;
+            border-radius: 0.25rem;
+            width: fit-content;
+        }
+
+        .method-GET { background: rgba(16, 185, 129, 0.15); color: var(--color-get); }
+        .method-POST { background: rgba(99, 102, 241, 0.15); color: var(--color-post); }
+        .method-PUT { background: rgba(245, 158, 11, 0.15); color: var(--color-put); }
+        .method-DELETE { background: rgba(239, 68, 68, 0.15); color: var(--color-delete); }
+        .method-PATCH { background: rgba(168, 85, 247, 0.15); color: var(--color-patch); }
+
+        .history-url {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-primary);
+        }
+
+        .empty-history {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-align: center;
+            margin-top: 2rem;
+            border: 1px dashed var(--panel-border);
+            padding: 2rem 1rem;
+            border-radius: 0.5rem;
+        }
+
+        /* Central Work Area */
+        .workspace {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* Request Console Builder */
+        .console-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 1rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* URL Bar Control */
+        .url-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        .url-bar-row {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .url-settings-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .select-method {
+            background: #1f2937;
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            outline: none;
+        }
+
+        .select-method:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 2px var(--color-primary-glow);
+        }
+
+        .input-url {
+            flex: 1;
+            background: #111827;
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        .input-url:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 2px var(--color-primary-glow);
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%);
+            border: none;
+            color: white;
+            font-family: var(--font-main);
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 0.75rem 2rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex: 1;
+            min-width: 120px;
+            max-width: 180px;
+        }
+
+        .btn-send:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn-send:active {
+            transform: translateY(1px);
+        }
+
+        /* Tabs Interface for Headers / Body */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--panel-border);
+            gap: 1.5rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 0.25rem 0.75rem;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition-smooth);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            color: var(--color-primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--color-primary);
+            border-radius: 2px;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header builder styles */
+        .header-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            align-items: center;
+        }
+
+        .input-header-key, .input-header-val {
+            background: #111827;
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            outline: none;
+            flex: 1;
+            transition: var(--transition-smooth);
+        }
+
+        .input-header-key:focus, .input-header-val:focus {
+            border-color: var(--color-primary);
+        }
+
+        .btn-icon {
+            background: transparent;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.375rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            width: 2.2rem;
+            height: 2.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-icon:hover {
+            color: var(--color-danger);
+            border-color: rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .btn-add-header {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--color-primary);
+            border: 1px dashed rgba(99, 102, 241, 0.4);
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-add-header:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--color-primary);
+        }
+
+        /* Body Editor Styles */
+        .body-editor-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .body-options-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .body-format-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .body-format-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border-color: var(--text-muted);
+        }
+
+        .textarea-body {
+            background: #111827;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            color: #34d399; /* Emerald text for coding feel */
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            padding: 1rem;
+            width: 100%;
+            flex: 1;
+            min-height: 150px;
+            outline: none;
+            resize: none;
+            transition: var(--transition-smooth);
+            line-height: 1.5;
+        }
+
+        .textarea-body:focus {
+            border-color: var(--color-primary);
+        }
+
+        #headers-container {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+            margin-bottom: 0.5rem;
+            padding-right: 0.25rem;
+        }
+
+        /* Response Panel */
+        .response-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 1rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            min-height: 250px;
+        }
+
+        .response-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--panel-border);
+            padding-bottom: 0.75rem;
+        }
+
+        .response-title {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .metrics {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .metric-tag {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.375rem;
+            padding: 0.25rem 0.6rem;
+            font-size: 0.75rem;
+            font-family: var(--font-mono);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .status-badge {
+            font-weight: 700;
+            border-radius: 0.375rem;
+            padding: 0.25rem 0.6rem;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .status-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--color-danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .response-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            flex: 1;
+            gap: 0.75rem;
+            padding: 3rem 0;
+        }
+
+        .response-placeholder svg {
+            width: 3rem;
+            height: 3rem;
+            stroke: var(--text-muted);
+        }
+
+        /* Response Visualizations */
+        .response-tabs-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .code-container {
+            position: relative;
+            background: #0d1117;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .code-toolbar {
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid var(--panel-border);
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-copy:hover {
+            color: var(--text-primary);
+        }
+
+        .response-view-pre {
+            padding: 1rem;
+            margin: 0;
+            overflow: auto;
+            max-height: 500px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #e6edf3;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* Loader Animation */
+        .loader {
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 2px solid white;
+            width: 1rem;
+            height: 1rem;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .headers-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        .headers-table th, .headers-table td {
+            text-align: left;
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .headers-table th {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .headers-table td:first-child {
+            color: var(--color-primary);
+            font-weight: 500;
+            width: 30%;
+        }
+
+        .headers-table td:last-child {
+            color: var(--text-secondary);
+        }
+
+        /* Concurrency Dashboard Styles */
+        .count-input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: #1f2937;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            padding: 0 0.75rem;
+            transition: var(--transition-smooth);
+        }
+        .count-input-group:focus-within {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 2px var(--color-primary-glow);
+        }
+        .input-count {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            width: 45px;
+            outline: none;
+            padding: 0.75rem 0;
+            text-align: center;
+            -moz-appearance: textfield;
+        }
+        .input-count::-webkit-outer-spin-button,
+        .input-count::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        .concurrency-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            animation: fadeIn 0.25s ease-out;
+            flex: 1;
+            min-height: 0;
+        }
+        .concurrency-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.75rem;
+        }
+        .concurrency-stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--panel-border);
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.5rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .concurrency-stat-card .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+        }
+        .concurrency-stat-card .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .concurrency-stat-card.success .stat-value { color: var(--color-success); }
+        .concurrency-stat-card.danger .stat-value { color: var(--color-danger); }
+        .concurrency-stat-card.warning .stat-value { color: var(--color-warning); }
+        .concurrency-stat-card.info .stat-value { color: var(--color-info); }
+
+        .runs-table-container {
+            background: #0d1117;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+        .runs-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        .runs-table th, .runs-table td {
+            padding: 0.6rem 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid var(--panel-border);
+        }
+        .runs-table th {
+            color: var(--text-muted);
+            font-weight: 600;
+            background: #0d1117; /* Solid opaque background to hide scrolling content */
+            position: sticky;
+            top: -1px;
+            z-index: 10;
+            box-shadow: inset 0 -1px 0 var(--panel-border);
+        }
+        .runs-table tbody tr {
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        .runs-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .runs-table tbody tr.active-run-row {
+            background: rgba(99, 102, 241, 0.15);
+            box-shadow: inset 3px 0 0 var(--color-primary);
+        }
+        .runs-table td .btn-inspect {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--color-primary);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        .runs-table td .btn-inspect:hover {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        /* Modal Popup styles */
+        .response-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .response-modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .response-modal-content {
+            width: 90%;
+            max-width: 1200px;
+            height: 85vh;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 1.25rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            position: relative;
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .response-modal-overlay.open .response-modal-content {
+            transform: scale(1);
+        }
+        .btn-close-modal {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .btn-close-modal:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border-color: var(--text-muted);
+        }
+        
+        .response-tabs-content {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            margin-top: 1rem;
+        }
+        .tab-content-resp {
+            display: none;
+            flex: 1;
+            min-height: 0;
+        }
+        .tab-content-resp.active {
+            display: flex !important;
+            flex-direction: column;
+        }
+        .code-container {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .response-view-pre {
+            flex: 1;
+            overflow-y: auto;
+            max-height: none !important;
+        }
+
+        /* Response Summary Review Bar styles */
+        .response-summary-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            margin-top: 0.75rem;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .summary-bar-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .summary-status-pulse {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px currentColor;
+        }
+        .pulse-success {
+            background: var(--color-success);
+            color: var(--color-success);
+            animation: pulseGlow 1.5s infinite;
+        }
+        .pulse-danger {
+            background: var(--color-danger);
+            color: var(--color-danger);
+            animation: pulseGlow 1.5s infinite;
+        }
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .summary-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        .btn-review {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            color: white;
+            font-family: var(--font-main);
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.5rem 1.25rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-review:hover {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+        
+        .delay-input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: #1f2937;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.5rem;
+            padding: 0 0.75rem;
+            transition: var(--transition-smooth);
+        }
+        .delay-input-group:focus-within {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 2px var(--color-primary-glow);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,22M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V11H6V13H11V18H13V13H18V11H13V6H11Z"/>
+                </svg>
+            </div>
+            <span class="logo-text">Infinity API Console</span>
+            <span class="badge-local">Local Mode</span>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary);">
+            Self-Contained Endpoint Client
+        </div>
+    </header>
+
+    <main id="main-layout">
+        <!-- Sidebar: History & Presets -->
+        <aside class="sidebar">
+            <div class="sidebar-title">
+                <span>Request History</span>
+                <button class="clear-btn" id="btn-clear-history" title="Clear All History">
+                    <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    Clear
+                </button>
+            </div>
+            <ul class="history-list" id="history-list">
+                <!-- History items will be dynamically rendered here -->
+            </ul>
+        </aside>
+        
+        <!-- Draggable Resizer Line -->
+        <div class="resizer" id="sidebar-resizer"></div>
+
+        <!-- Workspace Console -->
+        <section class="workspace">
+            <!-- Request Builder -->
+            <div class="console-card">
+                <div class="url-section">
+                    <div class="url-bar-row">
+                        <select class="select-method" id="select-method">
+                            <option value="GET">GET</option>
+                            <option value="POST" selected>POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                            <option value="PATCH">PATCH</option>
+                            <option value="OPTIONS">OPTIONS</option>
+                            <option value="HEAD">HEAD</option>
+                        </select>
+                        <input type="text" class="input-url" id="input-url" placeholder="Enter endpoint URL (e.g. http://localhost:5000/api/checkin)" value="http://localhost:5000/api/">
+                        <button class="btn-send" id="btn-send">
+                            <span>Send</span>
+                            <svg style="width:16px;height:16px;fill:currentColor" viewBox="0 0 24 24">
+                                <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabs: Headers / Body / Query Params -->
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="tab-body">Request Body</button>
+                    <button class="tab-btn" data-tab="tab-headers">Headers (<span id="header-count">1</span>)</button>
+                    <button class="tab-btn" data-tab="tab-settings">Concurrency</button>
+                </div>
+
+                <!-- Tab: Body -->
+                <div class="tab-content active" id="tab-body">
+                    <div class="body-editor-container">
+                        <div class="body-options-bar">
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">JSON payload (application/json)</span>
+                            <button class="body-format-btn" id="btn-format-json" title="Format JSON payload">
+                                <svg style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M4 6h16M4 12h16m-7 6h7"/>
+                                </svg>
+                                Format JSON
+                            </button>
+                        </div>
+                        <textarea class="textarea-body" id="textarea-body" spellcheck="false" placeholder='{&#10;  "passengerName": "John Doe",&#10;  "flightNumber": "AE1234"&#10;}'></textarea>
+                    </div>
+                </div>
+
+                <!-- Tab: Headers -->
+                <div class="tab-content" id="tab-headers">
+                    <div id="headers-container">
+                        <!-- Header Rows will go here -->
+                    </div>
+                    <button class="btn-add-header" id="btn-add-header">
+                        <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        Add Header
+                    </button>
+                </div>
+
+                <!-- Tab: Concurrency Settings -->
+                <div class="tab-content" id="tab-settings">
+                    <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0; flex: 1; min-height: 0;">
+                        <span style="font-size: 0.85rem; color: var(--text-secondary);">Configure concurrent requests and delay</span>
+                        <div class="url-settings-row">
+                            <div class="count-input-group">
+                                <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; white-space: nowrap;">Count:</span>
+                                <input type="number" class="input-count" id="input-count" min="1" max="1000" value="1" title="Number of concurrent requests">
+                            </div>
+                            <div class="delay-input-group" id="delay-container" style="transition: var(--transition-smooth); opacity: 0.5; pointer-events: none;">
+                                <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; white-space: nowrap;">Delay (ms):</span>
+                                <input type="number" class="input-count" id="input-delay" min="0" max="10000" value="0" title="Delay between concurrent requests in milliseconds" style="width: 55px;" disabled>
+                            </div>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.25rem;">
+                            Setting the count greater than 1 allows you to perform simultaneous test runs. The optional delay staggers the initiation of each concurrent request.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Response Summary Review Bar -->
+                <div class="response-summary-bar" id="response-summary-bar" style="display: none;">
+                    <div class="summary-bar-info">
+                        <span class="summary-status-pulse" id="summary-pulse"></span>
+                        <span class="summary-text" id="summary-bar-text">Response Ready</span>
+                    </div>
+                    <button class="btn-review" id="btn-open-response">
+                        <span>Review Response Details</span>
+                        <svg style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24">
+                            <path d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Response Modal Overlay -->
+    <div class="response-modal-overlay" id="response-modal-overlay">
+        <div class="response-modal-content">
+            <div class="response-header">
+                <div class="response-title">
+                    <span>Response Details</span>
+                    <span id="selected-run-indicator" style="display: none; font-size: 0.75rem; font-weight: 600; color: var(--color-primary); background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); padding: 0.15rem 0.4rem; border-radius: 0.25rem; margin-left: 0.5rem; vertical-align: middle;">Run #1</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <div class="metrics" id="response-metrics" style="display: none;">
+                        <span class="status-badge" id="metric-status">200 OK</span>
+                        <div class="metric-tag" title="Execution Time">
+                            <svg style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                            </svg>
+                            <span id="metric-time">120 ms</span>
+                        </div>
+                        <div class="metric-tag" title="Response Size">
+                            <svg style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                            </svg>
+                            <span id="metric-size">1.2 KB</span>
+                        </div>
+                    </div>
+                    <button class="btn-close-modal" id="btn-close-modal" title="Close Panel">
+                        ✕ Close
+                    </button>
+                </div>
+            </div>
+
+            <!-- Response Tabs Content -->
+            <div class="response-tabs-content" id="response-tabs-content" style="display: none;">
+                <div class="tabs" style="margin-bottom: 1rem;">
+                    <button class="tab-btn" id="btn-resp-summary" data-tab-resp="resp-summary" style="display: none;">Runs Dashboard</button>
+                    <button class="tab-btn active" id="btn-resp-body" data-tab-resp="resp-body">Response Body</button>
+                    <button class="tab-btn" id="btn-resp-headers" data-tab-resp="resp-headers">Headers</button>
+                </div>
+
+                <div id="resp-summary" class="tab-content-resp">
+                    <div class="concurrency-dashboard">
+                        <div class="concurrency-stats-grid">
+                            <div class="concurrency-stat-card">
+                                <div class="stat-value" id="stat-total">0</div>
+                                <div class="stat-label">Total Requests</div>
+                            </div>
+                            <div class="concurrency-stat-card success">
+                                <div class="stat-value" id="stat-success">0</div>
+                                <div class="stat-label">Succeeded</div>
+                            </div>
+                            <div class="concurrency-stat-card danger">
+                                <div class="stat-value" id="stat-failed">0</div>
+                                <div class="stat-label">Failed</div>
+                            </div>
+                            <div class="concurrency-stat-card info">
+                                <div class="stat-value" id="stat-avg-time">0 ms</div>
+                                <div class="stat-label">Avg Latency</div>
+                            </div>
+                            <div class="concurrency-stat-card warning">
+                                <div class="stat-value" id="stat-min-max">0 / 0 ms</div>
+                                <div class="stat-label">Min / Max</div>
+                            </div>
+                        </div>
+                        
+                        <div class="runs-table-container">
+                            <table class="runs-table">
+                                <thead>
+                                    <tr>
+                                        <th>Run #</th>
+                                        <th>Sent Time</th>
+                                        <th>Status</th>
+                                        <th>Time</th>
+                                        <th>Size</th>
+                                        <th>Inspect</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="runs-tbody">
+                                    <!-- Rendered dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resp-body" class="tab-content-resp active">
+                    <div class="code-container">
+                        <div class="code-toolbar">
+                            <button class="btn-copy" id="btn-copy-response">
+                                <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                </svg>
+                                Copy Raw Content
+                            </button>
+                        </div>
+                        <pre class="response-view-pre"><code id="code-output"></code></pre>
+                    </div>
+                </div>
+
+                <div id="resp-headers" class="tab-content-resp">
+                    <div class="code-container">
+                        <table class="headers-table">
+                            <thead>
+                                <tr>
+                                    <th>Header Key</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody id="response-headers-tbody">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const selectMethod = document.getElementById('select-method');
+        const inputUrl = document.getElementById('input-url');
+        const btnSend = document.getElementById('btn-send');
+        const textareaBody = document.getElementById('textarea-body');
+        const headersContainer = document.getElementById('headers-container');
+        const btnAddHeader = document.getElementById('btn-add-header');
+        const headerCount = document.getElementById('header-count');
+        const btnFormatJson = document.getElementById('btn-format-json');
+        
+        const responsePlaceholder = document.getElementById('response-placeholder');
+        const responseMetrics = document.getElementById('response-metrics');
+        const metricStatus = document.getElementById('metric-status');
+        const metricTime = document.getElementById('metric-time');
+        const metricSize = document.getElementById('metric-size');
+        const responseTabsContent = document.getElementById('response-tabs-content');
+        const codeOutput = document.getElementById('code-output');
+        const responseHeadersTbody = document.getElementById('response-headers-tbody');
+        const btnCopyResponse = document.getElementById('btn-copy-response');
+        
+        const historyList = document.getElementById('history-list');
+        const btnClearHistory = document.getElementById('btn-clear-history');
+
+        // Concurrency DOM Elements
+        const btnRespSummary = document.getElementById('btn-resp-summary');
+        const respSummaryDiv = document.getElementById('resp-summary');
+        const respBodyDiv = document.getElementById('resp-body');
+        const respHeadersDiv = document.getElementById('resp-headers');
+        const inputCount = document.getElementById('input-count');
+        const inputDelay = document.getElementById('input-delay');
+        const delayContainer = document.getElementById('delay-container');
+        const selectedRunIndicator = document.getElementById('selected-run-indicator');
+        const statTotal = document.getElementById('stat-total');
+        const statSuccess = document.getElementById('stat-success');
+        const statFailed = document.getElementById('stat-failed');
+        const statAvgTime = document.getElementById('stat-avg-time');
+        const statMinMax = document.getElementById('stat-min-max');
+        const runsTbody = document.getElementById('runs-tbody');
+
+        // Modal and Summary Bar DOM Elements
+        const responseSummaryBar = document.getElementById('response-summary-bar');
+        const summaryBarText = document.getElementById('summary-bar-text');
+        const summaryPulse = document.getElementById('summary-pulse');
+        const btnOpenResponse = document.getElementById('btn-open-response');
+        const responseModalOverlay = document.getElementById('response-modal-overlay');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+
+        // Concurrency State
+        let activeResults = [];
+        let selectedResultIndex = 0;
+
+        // Init Default Headers
+        let headersData = [
+            { key: 'Content-Type', val: 'application/json', active: true }
+        ];
+
+        // Init History list from localStorage
+        let requestHistory = JSON.parse(localStorage.getItem('infinity_api_history') || '[]');
+
+        // Tabs Toggle Logic
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Remove active from sibling tabs
+                btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                // Hide other tab contents
+                const parent = btn.closest('.console-card');
+                parent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active to current
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Response Tabs Toggle Logic
+        document.querySelectorAll('.tab-btn[data-tab-resp]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content-resp').forEach(c => c.classList.remove('active'));
+                
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tabResp).classList.add('active');
+            });
+        });
+
+        // Enable/disable delay container based on count
+        const updateDelayVisibility = () => {
+            const count = parseInt(inputCount.value, 10);
+            if (count > 1) {
+                inputDelay.disabled = false;
+                delayContainer.style.opacity = '1';
+                delayContainer.style.pointerEvents = 'auto';
+            } else {
+                inputDelay.disabled = true;
+                delayContainer.style.opacity = '0.5';
+                delayContainer.style.pointerEvents = 'none';
+            }
+        };
+        inputCount.addEventListener('input', updateDelayVisibility);
+        inputCount.addEventListener('change', updateDelayVisibility);
+
+        // Enforce positive integer constraints
+        inputCount.addEventListener('input', () => {
+            inputCount.value = inputCount.value.replace(/[^0-9]/g, '');
+            if (inputCount.value !== '') {
+                const val = parseInt(inputCount.value, 10);
+                if (val < 1) inputCount.value = '1';
+            }
+            saveCurrentRequestState();
+        });
+        inputCount.addEventListener('blur', () => {
+            if (inputCount.value === '' || parseInt(inputCount.value, 10) < 1) {
+                inputCount.value = '1';
+            }
+            updateDelayVisibility();
+            saveCurrentRequestState();
+        });
+
+        inputDelay.addEventListener('input', () => {
+            inputDelay.value = inputDelay.value.replace(/[^0-9]/g, '');
+            if (inputDelay.value !== '' && parseInt(inputDelay.value, 10) < 0) {
+                inputDelay.value = '0';
+            }
+            saveCurrentRequestState();
+        });
+        inputDelay.addEventListener('blur', () => {
+            if (inputDelay.value === '') {
+                inputDelay.value = '0';
+            }
+            saveCurrentRequestState();
+        });
+
+        // Sidebar Resizer Dragging Logic
+        const resizer = document.getElementById('sidebar-resizer');
+        const mainLayout = document.getElementById('main-layout');
+        let isDraggingSidebar = false;
+
+        resizer.addEventListener('mousedown', (e) => {
+            isDraggingSidebar = true;
+            document.body.style.cursor = 'col-resize';
+            resizer.classList.add('dragging');
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDraggingSidebar) return;
+            const rect = mainLayout.getBoundingClientRect();
+            const sidebarWidth = Math.max(200, Math.min(600, e.clientX - rect.left));
+            mainLayout.style.gridTemplateColumns = `${sidebarWidth}px 4px 1fr`;
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isDraggingSidebar) {
+                isDraggingSidebar = false;
+                document.body.style.cursor = '';
+                resizer.classList.remove('dragging');
+            }
+        });
+
+        // Response Modal Open/Close Logic
+        btnOpenResponse.addEventListener('click', () => {
+            responseModalOverlay.classList.add('open');
+        });
+        btnCloseModal.addEventListener('click', () => {
+            responseModalOverlay.classList.remove('open');
+        });
+        responseModalOverlay.addEventListener('click', (e) => {
+            if (e.target === responseModalOverlay) {
+                responseModalOverlay.classList.remove('open');
+            }
+        });
+
+        // Format Body JSON
+        btnFormatJson.addEventListener('click', () => {
+            try {
+                const text = textareaBody.value.trim();
+                if (!text) return;
+                const parsed = JSON.parse(text);
+                textareaBody.value = JSON.stringify(parsed, null, 2);
+                saveCurrentRequestState();
+            } catch (err) {
+                alert('Invalid JSON! Please check format before styling:\n' + err.message);
+            }
+        });
+
+        // Render Headers UI
+        function renderHeaders() {
+            headersContainer.innerHTML = '';
+            headersData.forEach((h, index) => {
+                const row = document.createElement('div');
+                row.className = 'header-row';
+                row.innerHTML = `
+                    <input type="text" class="input-header-key" placeholder="Key" value="${h.key}" data-index="${index}">
+                    <input type="text" class="input-header-val" placeholder="Value" value="${h.val}" data-index="${index}">
+                    <button class="btn-icon btn-remove-header" data-index="${index}" title="Delete Header">
+                        <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                `;
+                headersContainer.appendChild(row);
+            });
+            headerCount.innerText = headersData.length;
+
+            // Wire listeners
+            document.querySelectorAll('.input-header-key').forEach(el => {
+                el.addEventListener('input', (e) => {
+                    const idx = e.target.dataset.index;
+                    headersData[idx].key = e.target.value;
+                    saveCurrentRequestState();
+                });
+            });
+            document.querySelectorAll('.input-header-val').forEach(el => {
+                el.addEventListener('input', (e) => {
+                    const idx = e.target.dataset.index;
+                    headersData[idx].val = e.target.value;
+                    saveCurrentRequestState();
+                });
+            });
+            document.querySelectorAll('.btn-remove-header').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    const idx = parseInt(e.currentTarget.dataset.index);
+                    headersData.splice(idx, 1);
+                    renderHeaders();
+                    saveCurrentRequestState();
+                });
+            });
+        }
+
+        // Add header row
+        btnAddHeader.addEventListener('click', () => {
+            headersData.push({ key: '', val: '', active: true });
+            renderHeaders();
+            saveCurrentRequestState();
+        });
+
+        // Copy response to clipboard
+        btnCopyResponse.addEventListener('click', () => {
+            const rawText = codeOutput.innerText;
+            navigator.clipboard.writeText(rawText).then(() => {
+                const prevHtml = btnCopyResponse.innerHTML;
+                btnCopyResponse.innerHTML = `
+                    <svg style="width:14px;height:14px;stroke:#10b981" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    <span style="color:#10b981">Copied!</span>
+                `;
+                setTimeout(() => {
+                    btnCopyResponse.innerHTML = prevHtml;
+                }, 2000);
+            });
+        });
+
+        // Format byte size
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Render History Sidebar
+        function renderHistory() {
+            historyList.innerHTML = '';
+            if (requestHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div class="empty-history">
+                        No previous requests
+                    </div>
+                `;
+                return;
+            }
+
+            requestHistory.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                const countBadge = item.count > 1 ? `<span style="font-size: 0.65rem; color: var(--color-primary); background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-weight: 600;">x${item.count}</span>` : '';
+                li.innerHTML = `
+                    <div class="history-meta" style="padding-right: 1.25rem;">
+                        <span class="history-item-method method-${item.method}">${item.method}</span>
+                        ${countBadge}
+                        <span>${new Date(item.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                    <div class="history-url" title="${item.url}" style="padding-right: 1.25rem;">${item.url}</div>
+                    <button class="btn-delete-history-item" title="Delete entry">✕</button>
+                `;
+                li.addEventListener('click', () => selectHistoryItem(index));
+
+                // Wire individual delete listener
+                const btnDelete = li.querySelector('.btn-delete-history-item');
+                btnDelete.addEventListener('click', (e) => {
+                    e.stopPropagation(); // prevent loading item on delete
+                    requestHistory.splice(index, 1);
+                    localStorage.setItem('infinity_api_history', JSON.stringify(requestHistory));
+                    renderHistory();
+                });
+
+                historyList.appendChild(li);
+            });
+        }
+
+        // Pick dynamic color class based on status code
+        function getStatusClass(status) {
+            if (status >= 200 && status < 300) return 'status-success';
+            if (status >= 300 && status < 400) return 'status-warning';
+            return 'status-danger';
+        }
+
+        // Helper to strip any trailing count suffixes from URL (e.g. " (x5)")
+        function sanitizeUrlOfCounts(url) {
+            if (!url) return '';
+            return url.replace(/\s*\(?x\s*\d+\)?\s*$/i, '').trim();
+        }
+
+        // Restore response details to the UI (populates tabs, updates metrics, shows summary review bar)
+        function restoreResponseUI(results) {
+            if (!results || results.length === 0) {
+                responseSummaryBar.style.display = 'none';
+                responseTabsContent.style.display = 'none';
+                responseMetrics.style.display = 'none';
+                selectedRunIndicator.style.display = 'none';
+                return;
+            }
+
+            activeResults = results;
+
+            // Show response tabs inside the modal
+            responseTabsContent.style.display = 'flex';
+
+            if (results.length > 1) {
+                // Show Concurrency summary tab
+                btnRespSummary.style.display = 'inline-block';
+                
+                // Switch to Concurrency summary tab by default
+                document.querySelectorAll('.tab-btn[data-tab-resp]').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content-resp').forEach(c => c.classList.remove('active'));
+                btnRespSummary.classList.add('active');
+                respSummaryDiv.classList.add('active');
+
+                // Compute statistics
+                const totalRequests = results.length;
+                const successCount = results.filter(r => r.isSuccess).length;
+                const failedCount = totalRequests - successCount;
+                const avgLatency = Math.round(results.reduce((sum, r) => sum + r.timeTaken, 0) / totalRequests);
+                const minLatency = Math.min(...results.map(r => r.timeTaken));
+                const maxLatency = Math.max(...results.map(r => r.timeTaken));
+
+                statTotal.innerText = totalRequests;
+                statSuccess.innerText = successCount;
+                statFailed.innerText = failedCount;
+                statAvgTime.innerText = `${avgLatency} ms`;
+                statMinMax.innerText = `${minLatency} / ${maxLatency} ms`;
+
+                // Render runs table
+                runsTbody.innerHTML = '';
+                results.forEach((result, idx) => {
+                    // Parse result.sentTime back into Date object if it is a string from JSON
+                    if (typeof result.sentTime === 'string') {
+                        result.sentTime = new Date(result.sentTime);
+                    }
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>Run #${result.index}</td>
+                        <td><span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary);">${formatTimeMs(result.sentTime)}</span></td>
+                        <td>
+                            <span class="status-badge ${getStatusClass(result.status)}">
+                                ${result.status === -1 ? (result.statusText || 'Network Error') : result.status}
+                            </span>
+                        </td>
+                        <td>${result.timeTaken} ms</td>
+                        <td>${formatBytes(result.size)}</td>
+                        <td><button class="btn-inspect" data-idx="${idx}">Inspect</button></td>
+                    `;
+                    tr.addEventListener('click', () => {
+                        selectRun(idx);
+                    });
+                    tr.querySelector('.btn-inspect').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectRun(idx);
+                        // Switch to response body tab
+                        document.querySelectorAll('.tab-btn[data-tab-resp]').forEach(b => b.classList.remove('active'));
+                        document.querySelectorAll('.tab-content-resp').forEach(c => c.classList.remove('active'));
+                        document.getElementById('btn-resp-body').classList.add('active');
+                        document.getElementById('resp-body').classList.add('active');
+                    });
+                    runsTbody.appendChild(tr);
+                });
+
+                // Select first run in detail panel by default
+                selectRun(0);
+
+                // Show Response Summary Review Bar
+                summaryPulse.className = `summary-status-pulse ${failedCount === 0 ? 'pulse-success' : 'pulse-danger'}`;
+                summaryBarText.innerText = `Response Ready: ${successCount}/${totalRequests} Succeeded (${avgLatency} ms avg)`;
+                responseSummaryBar.style.display = 'flex';
+            } else {
+                btnRespSummary.style.display = 'none';
+
+                // Switch to Response body tab by default
+                document.querySelectorAll('.tab-btn[data-tab-resp]').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content-resp').forEach(c => c.classList.remove('active'));
+                document.getElementById('btn-resp-body').classList.add('active');
+                document.getElementById('resp-body').classList.add('active');
+
+                selectRun(0);
+
+                const result = results[0];
+                // Show Response Summary Review Bar
+                summaryPulse.className = `summary-status-pulse ${result.isSuccess ? 'pulse-success' : 'pulse-danger'}`;
+                summaryBarText.innerText = `Response Ready: ${result.status === -1 ? (result.statusText || 'Network Error') : result.status} (${result.timeTaken} ms)`;
+                responseSummaryBar.style.display = 'flex';
+            }
+        }
+
+        // Load item from history list
+        function selectHistoryItem(index) {
+            const item = requestHistory[index];
+            if (!item) return;
+
+            selectMethod.value = item.method;
+            inputUrl.value = sanitizeUrlOfCounts(item.url);
+            textareaBody.value = item.body || '';
+            headersData = item.headers && item.headers.length ? JSON.parse(JSON.stringify(item.headers)) : [];
+            renderHeaders();
+
+            // Restore count
+            if (inputCount) {
+                inputCount.value = item.count || 1;
+                inputCount.dispatchEvent(new Event('input'));
+            }
+
+            // Restore last response results if present
+            if (item.lastResults && item.lastResults.length > 0) {
+                activeResults = item.lastResults;
+                restoreResponseUI(activeResults);
+            } else {
+                activeResults = [];
+                responseSummaryBar.style.display = 'none';
+                responseTabsContent.style.display = 'none';
+                responseMetrics.style.display = 'none';
+                selectedRunIndicator.style.display = 'none';
+            }
+
+            // Highlight in list
+            document.querySelectorAll('.history-item').forEach((el, idx) => {
+                if (idx === index) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+
+            saveCurrentRequestState();
+        }
+
+        // Add items to history database
+        function addToHistory(method, url, body, headers, count = 1, lastResults = []) {
+            const cleanedUrl = sanitizeUrlOfCounts(url);
+            const requestItem = {
+                method,
+                url: cleanedUrl,
+                body,
+                headers,
+                count,
+                lastResults,
+                timestamp: Date.now()
+            };
+
+            // Remove duplicates
+            requestHistory = requestHistory.filter(item => !(item.method === method && sanitizeUrlOfCounts(item.url) === cleanedUrl));
+            
+            // Unshift
+            requestHistory.unshift(requestItem);
+
+            // Cap history
+            if (requestHistory.length > 30) {
+                requestHistory.pop();
+            }
+
+            localStorage.setItem('infinity_api_history', JSON.stringify(requestHistory));
+            renderHistory();
+        }
+
+        // Clear history click handler
+        btnClearHistory.addEventListener('click', () => {
+            if (confirm('Clear request logs history?')) {
+                requestHistory = [];
+                localStorage.removeItem('infinity_api_history');
+                renderHistory();
+            }
+        });
+
+        // Helper to format Date with milliseconds: HH:MM:SS.mmm
+        function formatTimeMs(date) {
+            const pad = (num, size = 2) => String(num).padStart(size, '0');
+            return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+        }
+
+        // Concurrency single request function
+        async function runSingleRequest(index, url, method, requestHeaders, bodyContent) {
+            const startTime = performance.now();
+            const result = {
+                index,
+                sentTime: new Date(),
+                status: 0,
+                statusText: '',
+                timeTaken: 0,
+                size: 0,
+                headers: [],
+                bodyText: '',
+                isSuccess: false,
+                error: null
+            };
+
+            const headers = new Headers();
+            requestHeaders.forEach((val, key) => {
+                headers.append(key, val);
+            });
+
+            const options = {
+                method: method,
+                headers: headers,
+                mode: 'cors'
+            };
+            if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && bodyContent) {
+                options.body = bodyContent;
+            }
+
+            try {
+                const response = await fetch(url, options);
+                const endTime = performance.now();
+                result.timeTaken = Math.round(endTime - startTime);
+                result.status = response.status;
+                result.statusText = response.statusText;
+                result.isSuccess = response.status >= 200 && response.status < 300;
+
+                response.headers.forEach((val, key) => {
+                    result.headers.push({ key, val });
+                });
+
+                const contentType = response.headers.get('content-type') || '';
+                let rawBodyText = '';
+                if (contentType.includes('application/json')) {
+                    try {
+                        const jsonVal = await response.json();
+                        rawBodyText = JSON.stringify(jsonVal, null, 2);
+                    } catch (jsonErr) {
+                        rawBodyText = await response.text();
+                    }
+                } else {
+                    rawBodyText = await response.text();
+                }
+                result.bodyText = rawBodyText || '[Empty Response Content]';
+
+                const blob = new Blob([rawBodyText], { type: contentType || 'text/plain' });
+                result.size = blob.size;
+
+            } catch (err) {
+                const endTime = performance.now();
+                result.timeTaken = Math.round(endTime - startTime);
+                result.status = -1;
+                result.statusText = 'Network Error';
+                result.isSuccess = false;
+                result.bodyText = `[Error occurred during fetch execution]\n\n${err.stack || err.message}\n\n* Note: Please make sure the server is up and CORS policies permit local browser requests.`;
+                result.size = 0;
+                result.headers = [];
+                result.error = err;
+            }
+
+            return result;
+        }
+
+        // Select a run to inspect its body & headers
+        function selectRun(index) {
+            selectedResultIndex = index;
+            const result = activeResults[index];
+            if (!result) return;
+
+            // Highlight row in runs table
+            document.querySelectorAll('.runs-table tbody tr').forEach((tr, idx) => {
+                if (idx === index) {
+                    tr.classList.add('active-run-row');
+                } else {
+                    tr.classList.remove('active-run-row');
+                }
+            });
+
+            // Update Selected Run Indicator
+            if (activeResults.length > 1) {
+                selectedRunIndicator.innerText = `Run #${result.index}`;
+                selectedRunIndicator.style.display = 'inline-block';
+            } else {
+                selectedRunIndicator.style.display = 'none';
+            }
+
+            // Update Response Body view
+            codeOutput.innerText = result.bodyText;
+
+            // Update Headers table view
+            responseHeadersTbody.innerHTML = '';
+            if (result.headers.length > 0) {
+                result.headers.forEach(h => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${h.key}</td>
+                        <td>${h.val}</td>
+                    `;
+                    responseHeadersTbody.appendChild(tr);
+                });
+            } else {
+                responseHeadersTbody.innerHTML = '<tr><td colspan="2" style="color:var(--text-muted);text-align:center">No Headers (Request Failed)</td></tr>';
+            }
+
+            // Update top-level metrics to show this run's metrics
+            responseMetrics.style.display = 'flex';
+            metricStatus.className = `status-badge ${getStatusClass(result.status)}`;
+            metricStatus.innerText = result.status === -1 ? (result.statusText || 'Network Error') : `${result.status} ${result.statusText || ''}`;
+            metricTime.innerText = `${result.timeTaken} ms`;
+            metricSize.innerText = formatBytes(result.size);
+        }
+
+        // Fire Request
+        btnSend.addEventListener('click', async () => {
+            const method = selectMethod.value;
+            const url = sanitizeUrlOfCounts(inputUrl.value.trim());
+            inputUrl.value = url; // Put sanitized URL back into the input field
+            const bodyContent = textareaBody.value.trim();
+
+            if (!url) {
+                alert('Please enter an API Endpoint URL');
+                return;
+            }
+
+            // Gather headers
+            const requestHeaders = new Headers();
+            headersData.forEach(h => {
+                if (h.key.trim()) {
+                    requestHeaders.append(h.key.trim(), h.val.trim());
+                }
+            });
+
+            // Read count
+            let count = parseInt(inputCount.value, 10);
+            if (isNaN(count) || count < 1) {
+                count = 1;
+                inputCount.value = "1";
+            }
+
+            // Read delay
+            let delayMs = 0;
+            if (count > 1) {
+                delayMs = parseInt(inputDelay.value, 10);
+                if (isNaN(delayMs) || delayMs < 0) {
+                    delayMs = 0;
+                    inputDelay.value = "0";
+                }
+            }
+
+            // Setup loading UI states
+            btnSend.disabled = true;
+            const originalSendBtnContent = btnSend.innerHTML;
+            
+            if (count > 1) {
+                btnSend.innerHTML = `
+                    <div class="loader"></div>
+                    <span>Sending (0/${count})...</span>
+                `;
+            } else {
+                btnSend.innerHTML = `
+                    <div class="loader"></div>
+                    <span>Sending...</span>
+                `;
+            }
+
+            if (responsePlaceholder) responsePlaceholder.style.display = 'none';
+            responseTabsContent.style.display = 'none';
+            responseMetrics.style.display = 'none';
+            selectedRunIndicator.style.display = 'none';
+            responseSummaryBar.style.display = 'none';
+
+            let completed = 0;
+            const updateProgress = () => {
+                if (count > 1) {
+                    btnSend.innerHTML = `
+                        <div class="loader"></div>
+                        <span>Sending (${completed}/${count})...</span>
+                    `;
+                }
+            };
+
+            const runSingle = async (index) => {
+                const res = await runSingleRequest(index, url, method, requestHeaders, bodyContent);
+                completed++;
+                updateProgress();
+                return res;
+            };
+
+            const startTime = performance.now();
+            try {
+                // Fire requests (with optional stagger delay)
+                const promises = [];
+                for (let i = 0; i < count; i++) {
+                    if (i > 0 && delayMs > 0) {
+                        await new Promise(resolve => setTimeout(resolve, delayMs));
+                    }
+                    promises.push(runSingle(i + 1));
+                }
+                activeResults = await Promise.all(promises);
+
+                // Restore response UI and display details
+                restoreResponseUI(activeResults);
+
+                // Add to history (keeping URL clean, storing count separately, including last results)
+                addToHistory(method, url, bodyContent, headersData, count, activeResults);
+
+                // Save current active request parameters to localStorage
+                saveCurrentRequestState();
+
+            } catch (err) {
+                activeResults = [{
+                    index: 1,
+                    sentTime: new Date(),
+                    status: -1,
+                    statusText: 'Execution Error',
+                    timeTaken: Math.round(performance.now() - startTime),
+                    size: 0,
+                    headers: [],
+                    bodyText: `[Unexpected error during execution]\n\n${err.stack || err.message}`,
+                    isSuccess: false,
+                    error: err
+                }];
+
+                // Restore response UI and display details
+                restoreResponseUI(activeResults);
+
+                // Save current active request parameters to localStorage
+                saveCurrentRequestState();
+            } finally {
+                btnSend.disabled = false;
+                btnSend.innerHTML = originalSendBtnContent;
+            }
+        });
+
+        // Save current active request parameters to localStorage
+        function saveCurrentRequestState() {
+            const state = {
+                method: selectMethod.value,
+                url: inputUrl.value,
+                body: textareaBody.value,
+                headers: headersData,
+                count: inputCount.value,
+                delay: inputDelay.value,
+                lastResults: activeResults
+            };
+            localStorage.setItem('infinity_api_current_state', JSON.stringify(state));
+        }
+
+        // Load active request parameters from localStorage
+        function loadCurrentRequestState() {
+            const stateStr = localStorage.getItem('infinity_api_current_state');
+            if (!stateStr) return;
+            try {
+                const state = JSON.parse(stateStr);
+                if (state.method) selectMethod.value = state.method;
+                if (state.url) inputUrl.value = state.url;
+                if (state.body !== undefined) textareaBody.value = state.body;
+                if (state.headers) headersData = state.headers;
+                if (state.count) inputCount.value = state.count;
+                if (state.delay) inputDelay.value = state.delay;
+                
+                if (state.lastResults && state.lastResults.length > 0) {
+                    activeResults = state.lastResults;
+                    restoreResponseUI(activeResults);
+                }
+            } catch (e) {
+                console.error('Failed to load current request state', e);
+            }
+        }
+
+        // Bind auto-save listeners on inputs
+        selectMethod.addEventListener('change', saveCurrentRequestState);
+        inputUrl.addEventListener('input', saveCurrentRequestState);
+        textareaBody.addEventListener('input', saveCurrentRequestState);
+
+        // Initialize UI
+        loadCurrentRequestState();
+        renderHeaders();
+        renderHistory();
+        updateDelayVisibility();
+    </script>
+</body>
+</html>
