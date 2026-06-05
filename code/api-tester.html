@@ -1124,7 +1124,7 @@
         <aside class="sidebar">
             <div class="sidebar-title">
                 <span>Request History</span>
-                <button class="clear-btn" id="btn-clear-history" title="Clear All History">
+                <button type="button" class="clear-btn" id="btn-clear-history" title="Clear All History">
                     <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                     </svg>
@@ -1155,7 +1155,7 @@
                             <option value="HEAD">HEAD</option>
                         </select>
                         <input type="text" class="input-url" id="input-url" placeholder="Enter endpoint URL (e.g. http://localhost:5000/api/checkin)" value="http://localhost:5000/api/">
-                        <button class="btn-send" id="btn-send">
+                        <button type="button" class="btn-send" id="btn-send">
                             <span>Send</span>
                             <svg style="width:16px;height:16px;fill:currentColor" viewBox="0 0 24 24">
                                 <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
@@ -1166,9 +1166,9 @@
 
                 <!-- Tabs: Headers / Body / Query Params -->
                 <div class="tabs">
-                    <button class="tab-btn active" data-tab="tab-body">Request Body</button>
-                    <button class="tab-btn" data-tab="tab-headers">Headers (<span id="header-count">1</span>)</button>
-                    <button class="tab-btn" data-tab="tab-settings">Concurrency</button>
+                    <button type="button" class="tab-btn active" data-tab="tab-body">Request Body</button>
+                    <button type="button" class="tab-btn" data-tab="tab-headers">Headers (<span id="header-count">1</span>)</button>
+                    <button type="button" class="tab-btn" data-tab="tab-settings">Params</button>
                 </div>
 
                 <!-- Tab: Body -->
@@ -1176,7 +1176,7 @@
                     <div class="body-editor-container">
                         <div class="body-options-bar">
                             <span style="font-size: 0.8rem; color: var(--text-secondary);">JSON payload (application/json)</span>
-                            <button class="body-format-btn" id="btn-format-json" title="Format JSON payload">
+                            <button type="button" class="body-format-btn" id="btn-format-json" title="Format JSON payload">
                                 <svg style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M4 6h16M4 12h16m-7 6h7"/>
                                 </svg>
@@ -1192,7 +1192,7 @@
                     <div id="headers-container">
                         <!-- Header Rows will go here -->
                     </div>
-                    <button class="btn-add-header" id="btn-add-header">
+                    <button type="button" class="btn-add-header" id="btn-add-header">
                         <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 5v14M5 12h14"/>
                         </svg>
@@ -1200,20 +1200,33 @@
                     </button>
                 </div>
 
-                <!-- Tab: Concurrency Settings -->
+                <!-- Tab: Params Settings -->
                 <div class="tab-content" id="tab-settings">
-                    <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0; flex: 1; min-height: 0;">
-                        <span style="font-size: 0.85rem; color: var(--text-secondary);">Configure concurrent requests and delay</span>
+                    <div style="display: flex; flex-direction: column; gap: 1rem; padding: 0.5rem 0; flex: 1; min-height: 0;">
+                        <span style="font-size: 0.85rem; color: var(--text-secondary);">Configure execution parameters</span>
+                        
+                        <!-- Concurrency Row -->
                         <div class="url-settings-row">
+                            <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; width: 95px; flex-shrink: 0;">concurrency</span>
                             <div class="count-input-group">
-                                <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; white-space: nowrap;">Count:</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; white-space: nowrap;">count:</span>
                                 <input type="number" class="input-count" id="input-count" min="1" max="1000" value="1" title="Number of concurrent requests">
                             </div>
                             <div class="delay-input-group" id="delay-container" style="transition: var(--transition-smooth); opacity: 0.5; pointer-events: none;">
-                                <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; white-space: nowrap;">Delay (ms):</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; white-space: nowrap;">delay (ms):</span>
                                 <input type="number" class="input-count" id="input-delay" min="0" max="10000" value="0" title="Delay between concurrent requests in milliseconds" style="width: 55px;" disabled>
                             </div>
                         </div>
+
+                        <!-- Timeout Row -->
+                        <div class="url-settings-row">
+                            <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; width: 95px; flex-shrink: 0;">timeout</span>
+                            <div class="count-input-group">
+                                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; white-space: nowrap;">sec:</span>
+                                <input type="number" class="input-count" id="input-timeout" min="0" max="300" value="30" title="Request timeout in seconds (0 for no timeout)" style="width: 50px;">
+                            </div>
+                        </div>
+
                         <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; margin-top: 0.25rem;">
                             Setting the count greater than 1 allows you to perform simultaneous test runs. The optional delay staggers the initiation of each concurrent request.
                         </p>
@@ -1226,7 +1239,7 @@
                         <span class="summary-status-pulse" id="summary-pulse"></span>
                         <span class="summary-text" id="summary-bar-text">Response Ready</span>
                     </div>
-                    <button class="btn-review" id="btn-open-response">
+                    <button type="button" class="btn-review" id="btn-open-response">
                         <span>Review Response Details</span>
                         <svg style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24">
                             <path d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/>
@@ -1261,7 +1274,7 @@
                             <span id="metric-size">1.2 KB</span>
                         </div>
                     </div>
-                    <button class="btn-close-modal" id="btn-close-modal" title="Close Panel">
+                    <button type="button" class="btn-close-modal" id="btn-close-modal" title="Close Panel">
                         ✕ Close
                     </button>
                 </div>
@@ -1270,9 +1283,9 @@
             <!-- Response Tabs Content -->
             <div class="response-tabs-content" id="response-tabs-content" style="display: none;">
                 <div class="tabs" style="margin-bottom: 1rem;">
-                    <button class="tab-btn" id="btn-resp-summary" data-tab-resp="resp-summary" style="display: none;">Runs Dashboard</button>
-                    <button class="tab-btn active" id="btn-resp-body" data-tab-resp="resp-body">Response Body</button>
-                    <button class="tab-btn" id="btn-resp-headers" data-tab-resp="resp-headers">Headers</button>
+                    <button type="button" class="tab-btn" id="btn-resp-summary" data-tab-resp="resp-summary" style="display: none;">Runs Dashboard</button>
+                    <button type="button" class="tab-btn active" id="btn-resp-body" data-tab-resp="resp-body">Response Body</button>
+                    <button type="button" class="tab-btn" id="btn-resp-headers" data-tab-resp="resp-headers">Headers</button>
                 </div>
 
                 <div id="resp-summary" class="tab-content-resp">
@@ -1323,7 +1336,7 @@
                 <div id="resp-body" class="tab-content-resp active">
                     <div class="code-container">
                         <div class="code-toolbar">
-                            <button class="btn-copy" id="btn-copy-response">
+                            <button type="button" class="btn-copy" id="btn-copy-response">
                                 <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
                                 </svg>
@@ -1384,6 +1397,7 @@
         const respHeadersDiv = document.getElementById('resp-headers');
         const inputCount = document.getElementById('input-count');
         const inputDelay = document.getElementById('input-delay');
+        const inputTimeout = document.getElementById('input-timeout');
         const delayContainer = document.getElementById('delay-container');
         const selectedRunIndicator = document.getElementById('selected-run-indicator');
         const statTotal = document.getElementById('stat-total');
@@ -1486,6 +1500,21 @@
             saveCurrentRequestState();
         });
 
+        inputTimeout.addEventListener('input', () => {
+            inputTimeout.value = inputTimeout.value.replace(/[^0-9]/g, '');
+            if (inputTimeout.value !== '') {
+                const val = parseInt(inputTimeout.value, 10);
+                if (val < 0) inputTimeout.value = '0';
+            }
+            saveCurrentRequestState();
+        });
+        inputTimeout.addEventListener('blur', () => {
+            if (inputTimeout.value === '' || parseInt(inputTimeout.value, 10) < 0) {
+                inputTimeout.value = '30';
+            }
+            saveCurrentRequestState();
+        });
+
         // Sidebar Resizer Dragging Logic
         const resizer = document.getElementById('sidebar-resizer');
         const mainLayout = document.getElementById('main-layout');
@@ -1548,7 +1577,7 @@
                 row.innerHTML = `
                     <input type="text" class="input-header-key" placeholder="Key" value="${h.key}" data-index="${index}">
                     <input type="text" class="input-header-val" placeholder="Value" value="${h.val}" data-index="${index}">
-                    <button class="btn-icon btn-remove-header" data-index="${index}" title="Delete Header">
+                    <button type="button" class="btn-icon btn-remove-header" data-index="${index}" title="Delete Header">
                         <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                         </svg>
@@ -1639,7 +1668,7 @@
                         <span>${new Date(item.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                     </div>
                     <div class="history-url" title="${item.url}" style="padding-right: 1.25rem;">${item.url}</div>
-                    <button class="btn-delete-history-item" title="Delete entry">✕</button>
+                    <button type="button" class="btn-delete-history-item" title="Delete entry">✕</button>
                 `;
                 li.addEventListener('click', () => selectHistoryItem(index));
 
@@ -1726,7 +1755,7 @@
                         </td>
                         <td>${result.timeTaken} ms</td>
                         <td>${formatBytes(result.size)}</td>
-                        <td><button class="btn-inspect" data-idx="${idx}">Inspect</button></td>
+                        <td><button type="button" class="btn-inspect" data-idx="${idx}">Inspect</button></td>
                     `;
                     tr.addEventListener('click', () => {
                         selectRun(idx);
@@ -1786,6 +1815,11 @@
                 inputCount.dispatchEvent(new Event('input'));
             }
 
+            // Restore timeout
+            if (inputTimeout) {
+                inputTimeout.value = item.timeout !== undefined ? item.timeout : 30;
+            }
+
             // Restore last response results if present
             if (item.lastResults && item.lastResults.length > 0) {
                 activeResults = item.lastResults;
@@ -1808,7 +1842,7 @@
         }
 
         // Add items to history database
-        function addToHistory(method, url, body, headers, count = 1, lastResults = []) {
+        function addToHistory(method, url, body, headers, count = 1, lastResults = [], timeout = 30) {
             const cleanedUrl = sanitizeUrlOfCounts(url);
             const requestItem = {
                 method,
@@ -1816,6 +1850,7 @@
                 body,
                 headers,
                 count,
+                timeout,
                 lastResults,
                 timestamp: Date.now()
             };
@@ -1851,7 +1886,7 @@
         }
 
         // Concurrency single request function
-        async function runSingleRequest(index, url, method, requestHeaders, bodyContent) {
+        async function runSingleRequest(index, url, method, requestHeaders, bodyContent, timeoutSeconds) {
             const startTime = performance.now();
             const result = {
                 index,
@@ -1871,17 +1906,30 @@
                 headers.append(key, val);
             });
 
+            const controller = new AbortController();
+            const signal = controller.signal;
+
             const options = {
                 method: method,
                 headers: headers,
-                mode: 'cors'
+                mode: 'cors',
+                signal: signal
             };
             if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && bodyContent) {
                 options.body = bodyContent;
             }
 
+            let timeoutId = null;
+            const timeoutMs = timeoutSeconds * 1000;
+            if (timeoutMs > 0) {
+                timeoutId = setTimeout(() => {
+                    controller.abort();
+                }, timeoutMs);
+            }
+
             try {
                 const response = await fetch(url, options);
+                if (timeoutId) clearTimeout(timeoutId);
                 const endTime = performance.now();
                 result.timeTaken = Math.round(endTime - startTime);
                 result.status = response.status;
@@ -1910,12 +1958,17 @@
                 result.size = blob.size;
 
             } catch (err) {
+                if (timeoutId) clearTimeout(timeoutId);
                 const endTime = performance.now();
                 result.timeTaken = Math.round(endTime - startTime);
                 result.status = -1;
-                result.statusText = 'Network Error';
-                result.isSuccess = false;
-                result.bodyText = `[Error occurred during fetch execution]\n\n${err.stack || err.message}\n\n* Note: Please make sure the server is up and CORS policies permit local browser requests.`;
+                if (err.name === 'AbortError') {
+                    result.statusText = 'Timeout Error';
+                    result.bodyText = `[Request Timeout after ${timeoutSeconds}s]\n\n* The request took longer than the configured timeout of ${timeoutSeconds}s and was aborted.`;
+                } else {
+                    result.statusText = 'Network Error';
+                    result.bodyText = `[Error occurred during fetch execution]\n\n${err.stack || err.message}\n\n* Note: Please make sure the server is up and CORS policies permit local browser requests.`;
+                }
                 result.size = 0;
                 result.headers = [];
                 result.error = err;
@@ -2010,6 +2063,13 @@
                 }
             }
 
+            // Read timeout
+            let timeoutSeconds = parseInt(inputTimeout.value, 10);
+            if (isNaN(timeoutSeconds) || timeoutSeconds < 0) {
+                timeoutSeconds = 30;
+                inputTimeout.value = "30";
+            }
+
             // Setup loading UI states
             btnSend.disabled = true;
             const originalSendBtnContent = btnSend.innerHTML;
@@ -2043,7 +2103,7 @@
             };
 
             const runSingle = async (index) => {
-                const res = await runSingleRequest(index, url, method, requestHeaders, bodyContent);
+                const res = await runSingleRequest(index, url, method, requestHeaders, bodyContent, timeoutSeconds);
                 completed++;
                 updateProgress();
                 return res;
@@ -2065,7 +2125,7 @@
                 restoreResponseUI(activeResults);
 
                 // Add to history (keeping URL clean, storing count separately, including last results)
-                addToHistory(method, url, bodyContent, headersData, count, activeResults);
+                addToHistory(method, url, bodyContent, headersData, count, activeResults, timeoutSeconds);
 
                 // Save current active request parameters to localStorage
                 saveCurrentRequestState();
@@ -2104,6 +2164,7 @@
                 headers: headersData,
                 count: inputCount.value,
                 delay: inputDelay.value,
+                timeout: inputTimeout.value,
                 lastResults: activeResults
             };
             localStorage.setItem('infinity_api_current_state', JSON.stringify(state));
@@ -2121,6 +2182,7 @@
                 if (state.headers) headersData = state.headers;
                 if (state.count) inputCount.value = state.count;
                 if (state.delay) inputDelay.value = state.delay;
+                if (state.timeout !== undefined) inputTimeout.value = state.timeout;
                 
                 if (state.lastResults && state.lastResults.length > 0) {
                     activeResults = state.lastResults;
@@ -2135,6 +2197,7 @@
         selectMethod.addEventListener('change', saveCurrentRequestState);
         inputUrl.addEventListener('input', saveCurrentRequestState);
         textareaBody.addEventListener('input', saveCurrentRequestState);
+        inputTimeout.addEventListener('input', saveCurrentRequestState);
 
         // Initialize UI
         loadCurrentRequestState();
