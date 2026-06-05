@@ -190,6 +190,73 @@
             color: var(--color-danger);
         }
 
+        /* Inline confirmation popover */
+        .clear-confirm-popover {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            z-index: 200;
+            background: var(--panel-bg);
+            border: 1px solid var(--color-danger);
+            border-radius: 0.5rem;
+            padding: 0.6rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            min-width: 170px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-4px);
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        .clear-confirm-popover.open {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        .clear-confirm-popover p {
+            margin: 0;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .clear-confirm-popover .popover-actions {
+            display: flex;
+            gap: 0.4rem;
+        }
+        .clear-confirm-popover .btn-popover-confirm {
+            flex: 1;
+            padding: 0.3rem 0.5rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            border-radius: 0.35rem;
+            border: none;
+            cursor: pointer;
+            background: var(--color-danger);
+            color: #fff;
+            transition: var(--transition-smooth);
+        }
+        .clear-confirm-popover .btn-popover-confirm:hover {
+            filter: brightness(1.15);
+        }
+        .clear-confirm-popover .btn-popover-cancel {
+            flex: 1;
+            padding: 0.3rem 0.5rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            border-radius: 0.35rem;
+            border: 1px solid var(--panel-border);
+            cursor: pointer;
+            background: transparent;
+            color: var(--text-secondary);
+            transition: var(--transition-smooth);
+        }
+        .clear-confirm-popover .btn-popover-cancel:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+        }
+
         .history-list {
             display: flex;
             flex-direction: column;
@@ -1124,12 +1191,21 @@
         <aside class="sidebar">
             <div class="sidebar-title">
                 <span>Request History</span>
-                <button type="button" class="clear-btn" id="btn-clear-history" title="Clear All History">
-                    <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                    </svg>
-                    Clear
-                </button>
+                <div style="position: relative;">
+                    <button type="button" class="clear-btn" id="btn-clear-history" title="Clear All History">
+                        <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        Clear
+                    </button>
+                    <div class="clear-confirm-popover" id="clear-confirm-popover">
+                        <p>Clear all history?</p>
+                        <div class="popover-actions">
+                            <button type="button" class="btn-popover-confirm" id="btn-popover-confirm">Yes, clear</button>
+                            <button type="button" class="btn-popover-cancel" id="btn-popover-cancel">Cancel</button>
+                        </div>
+                    </div>
+                </div>
             </div>
             <ul class="history-list" id="history-list">
                 <!-- History items will be dynamically rendered here -->
@@ -1555,6 +1631,14 @@
             }
         });
 
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && responseModalOverlay.classList.contains('open')) {
+                responseModalOverlay.classList.remove('open');
+                e.preventDefault();
+            }
+        });
+
         // Format Body JSON
         btnFormatJson.addEventListener('click', () => {
             try {
@@ -1564,7 +1648,8 @@
                 textareaBody.value = JSON.stringify(parsed, null, 2);
                 saveCurrentRequestState();
             } catch (err) {
-                alert('Invalid JSON! Please check format before styling:\n' + err.message);
+                // Replaced alert() — native alert() blocks main thread and causes DevTools Network tab to clear
+                showToast('Invalid JSON: ' + err.message, 'danger');
             }
         });
 
@@ -1870,12 +1955,41 @@
             renderHistory();
         }
 
-        // Clear history click handler
-        btnClearHistory.addEventListener('click', () => {
-            if (confirm('Clear request logs history?')) {
-                requestHistory = [];
-                localStorage.removeItem('infinity_api_history');
-                renderHistory();
+        // Inline confirmation popover for clear history (avoids blocking confirm() which wipes DevTools Network tab)
+        const clearConfirmPopover = document.getElementById('clear-confirm-popover');
+        const btnPopoverConfirm = document.getElementById('btn-popover-confirm');
+        const btnPopoverCancel = document.getElementById('btn-popover-cancel');
+
+        const openClearPopover = () => clearConfirmPopover.classList.add('open');
+        const closeClearPopover = () => clearConfirmPopover.classList.remove('open');
+
+        btnClearHistory.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // Toggle the popover
+            if (clearConfirmPopover.classList.contains('open')) {
+                closeClearPopover();
+            } else {
+                openClearPopover();
+            }
+        });
+
+        btnPopoverConfirm.addEventListener('click', () => {
+            requestHistory = [];
+            localStorage.removeItem('infinity_api_history');
+            renderHistory();
+            closeClearPopover();
+        });
+
+        btnPopoverCancel.addEventListener('click', () => {
+            closeClearPopover();
+        });
+
+        // Close popover when clicking anywhere outside of it
+        document.addEventListener('click', (e) => {
+            if (clearConfirmPopover.classList.contains('open') &&
+                !clearConfirmPopover.contains(e.target) &&
+                e.target !== btnClearHistory) {
+                closeClearPopover();
             }
         });
 
@@ -2034,7 +2148,8 @@
             const bodyContent = textareaBody.value.trim();
 
             if (!url) {
-                alert('Please enter an API Endpoint URL');
+                // Replaced alert() — native alert() blocks main thread and causes DevTools Network tab to clear
+                showToast('Please enter an API Endpoint URL', 'warning');
                 return;
             }
 
@@ -2167,7 +2282,66 @@
                 timeout: inputTimeout.value,
                 lastResults: activeResults
             };
-            localStorage.setItem('infinity_api_current_state', JSON.stringify(state));
+            try {
+                localStorage.setItem('infinity_api_current_state', JSON.stringify(state));
+            } catch (e) {
+                // QuotaExceededError: localStorage is full (large response bodies can fill it up quickly)
+                // Retry without response bodies to stay under quota
+                try {
+                    const stateLite = { ...state, lastResults: [] };
+                    localStorage.setItem('infinity_api_current_state', JSON.stringify(stateLite));
+                } catch (e2) {
+                    console.warn('localStorage save failed (quota exceeded):', e2.message);
+                }
+            }
+        }
+
+        // Non-blocking toast notification (replaces alert() to avoid blocking the main thread)
+        function showToast(message, type = 'info') {
+            const existing = document.getElementById('__toast_notification');
+            if (existing) existing.remove();
+
+            const colorMap = {
+                info: 'var(--color-info)',
+                success: 'var(--color-success)',
+                warning: 'var(--color-warning)',
+                danger: 'var(--color-danger)'
+            };
+            const color = colorMap[type] || colorMap.info;
+
+            const toast = document.createElement('div');
+            toast.id = '__toast_notification';
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 2rem;
+                left: 50%;
+                transform: translateX(-50%) translateY(0);
+                background: rgba(17, 24, 39, 0.95);
+                border: 1px solid ${color};
+                color: var(--text-primary);
+                font-family: var(--font-main);
+                font-size: 0.875rem;
+                padding: 0.75rem 1.5rem;
+                border-radius: 0.6rem;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 0 0 1px ${color}20;
+                z-index: 9999;
+                max-width: 480px;
+                text-align: center;
+                line-height: 1.5;
+                animation: toastIn 0.2s ease-out;
+            `;
+            toast.innerHTML = `<span style="color:${color};font-weight:700;margin-right:0.4em;">${type === 'danger' ? '✕' : type === 'warning' ? '⚠' : '✓'}</span>${message}`;
+
+            // Add keyframe if not already present
+            if (!document.getElementById('__toast_style')) {
+                const style = document.createElement('style');
+                style.id = '__toast_style';
+                style.textContent = '@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }';
+                document.head.appendChild(style);
+            }
+
+            document.body.appendChild(toast);
+            setTimeout(() => { if (toast.parentNode) toast.remove(); }, 4000);
         }
 
         // Load active request parameters from localStorage
